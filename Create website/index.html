@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZB Tech Hub | Premium Web, App & Data Solutions in Nigeria</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Toast Notification */
+        .zb-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            z-index: 100;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            font-size: 14px;
+        }
+        .zb-toast.show { transform: translateX(0); }
+        .zb-toast.success { background: #10b981; }
+        .zb-toast.error { background: #ef4444; }
+        .zb-toast.info { background: #06b6d4; }
+
+        /* Spinner */
+        .zb-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: zb-spin 0.8s linear infinite;
+        }
+        @keyframes zb-spin { to { transform: rotate(360deg); } }
+
+        /* Modal */
+        .zb-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .zb-modal-overlay.active { opacity: 1; pointer-events: all; }
+        .zb-modal-content {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 480px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .zb-modal-overlay.active .zb-modal-content { transform: scale(1); }
+
+        /* Mobile menu */
+        #zb-mobile-menu { display: none; }
+        #zb-mobile-menu.open { display: block; }
+
+        /* Form focus states */
+        .zb-input:focus { border-color: #06b6d4; outline: none; }
+
+        /* Smooth scroll */
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans">
+
+    <!-- Toast -->
+    <div id="zb-toast" class="zb-toast"></div>
+
+    <!-- Appointment Modal -->
+    <div id="zb-apt-modal" class="zb-modal-overlay">
+        <div class="zb-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">Book Appointment</h3>
+                <button onclick="ZB.closeModal()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="zb-apt-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Full Name *</label>
+                        <input type="text" name="name" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Phone *</label>
+                        <input type="tel" name="phone" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Email *</label>
+                    <input type="email" name="email" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Date *</label>
+                        <input type="date" name="date" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Time *</label>
+                        <input type="time" name="time" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Service *</label>
+                    <select name="service" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition">
+                        <option value="">Select...</option>
+                        <option value="web">Web Design & Dev</option>
+                        <option value="mobile">Mobile App Dev</option>
+                        <option value="software">Software Dev</option>
+                        <option value="data">Data Analysis</option>
+                        <option value="consultation">General Consultation</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Notes</label>
+                    <textarea name="notes" rows="2" class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm transition resize-none"></textarea>
+                </div>
+                <button type="submit" id="zb-apt-btn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                    <span>Confirm Booking</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contact Modal -->
+    <div id="zb-contact-modal" class="zb-modal-overlay">
+        <div class="zb-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">Send Message</h3>
+                <button onclick="ZB.closeContactModal()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="zb-contact-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Full Name *</label>
+                    <input type="text" name="name" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Email *</label>
+                    <input type="email" name="email" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Phone</label>
+                    <input type="tel" name="phone" class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Service Interest</label>
+                    <select name="service" class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                        <option value="">Select...</option>
+                        <option value="web">Web Design & Dev</option>
+                        <option value="mobile">Mobile App Dev</option>
+                        <option value="software">Software Dev</option>
+                        <option value="data">Data Analysis</option>
+                        <option value="other">Other / General</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Message *</label>
+                    <textarea name="message" rows="4" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition resize-none"></textarea>
+                </div>
+                <button type="submit" id="zb-contact-btn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                    <span>Send Message</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-cyan-500 text-slate-950 p-2 rounded-lg font-black text-xl tracking-wider">ZB</div>
+                <span class="font-bold text-xl tracking-tight bg-gradient-to-r inline-block text-transparent bg-clip-text from-white to-slate-400">Tech Hub</span>
+            </div>
+            <div class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+                <a href="#services" class="hover:text-cyan-400 transition">Services</a>
+                <a href="#about" class="hover:text-cyan-400 transition">About</a>
+                <a href="#contact" class="hover:text-cyan-400 transition">Contact</a>
+                <button onclick="ZB.openModal()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-4 py-2 rounded-lg transition font-semibold">Book Appointment</button>
+            </div>
+            <button class="md:hidden text-slate-300 hover:text-white" onclick="ZB.toggleMobile()">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+        <div id="zb-mobile-menu" class="md:hidden bg-slate-950 border-t border-slate-800 px-4 py-4 space-y-3">
+            <a href="#services" class="block text-slate-300 hover:text-cyan-400 py-2">Services</a>
+            <a href="#about" class="block text-slate-300 hover:text-cyan-400 py-2">About</a>
+            <a href="#contact" class="block text-slate-300 hover:text-cyan-400 py-2">Contact</a>
+            <button onclick="ZB.openModal()" class="w-full bg-cyan-500 text-slate-950 py-2 rounded-lg font-semibold">Book Appointment</button>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <header class="relative py-24 md:py-32 overflow-hidden bg-radial from-slate-900 via-slate-950 to-slate-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-400 mb-6 border border-cyan-500/20">
+                <i class="fa-solid fa-bolt text-xs"></i> Serving Businesses Across Nigeria
+            </span>
+            <h1 class="text-4xl md:text-6xl font-black tracking-tight text-white max-w-4xl mx-auto leading-tight">
+                We Build High-Performance <span class="bg-gradient-to-r inline-block text-transparent bg-clip-text from-cyan-400 to-emerald-400">Digital Architecture</span>
+            </h1>
+            <p class="mt-6 text-lg md:text-xl text-slate-400 max-w-2xl mx-auto">
+                From elite website design and mobile applications to advanced data analysis. We turn your complex business concepts into seamless software solutions.
+            </p>
+            <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="ZB.openModal()" class="w-full sm:w-auto text-center bg-cyan-500 hover:bg-cyan-400 text-slate-950 px-8 py-4 rounded-xl font-bold transition shadow-lg shadow-cyan-500/20">
+                    Get Started <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+                <a href="tel:09075864681" class="w-full sm:w-auto text-center border border-slate-700 hover:border-slate-500 bg-slate-900/50 px-8 py-4 rounded-xl font-bold transition">
+                    <i class="fa-solid fa-phone mr-2 text-cyan-400"></i> Call 0907 586 4681
+                </a>
+            </div>
+            <!-- Live Stats -->
+            <div class="mt-12 flex flex-wrap justify-center gap-8 text-center">
+                <div>
+                    <span id="zb-stat-projects" class="text-3xl font-bold text-cyan-400">0</span>
+                    <p class="text-xs text-slate-500 mt-1">Projects Delivered</p>
+                </div>
+                <div>
+                    <span id="zb-stat-clients" class="text-3xl font-bold text-emerald-400">0</span>
+                    <p class="text-xs text-slate-500 mt-1">Happy Clients</p>
+                </div>
+                <div>
+                    <span class="text-3xl font-bold text-violet-400">36</span>
+                    <p class="text-xs text-slate-500 mt-1">States Covered</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Services -->
+    <section id="services" class="py-20 bg-slate-950 border-t border-slate-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <h2 class="text-3xl font-bold md:text-4xl text-white">Our Engineering Capabilities</h2>
+                <p class="mt-4 text-slate-400">Tailored digital services engineered to scale your operations and drive growth.</p>
+            </div>
+            <div id="zb-services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Loaded from API -->
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/40 transition group">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl font-bold mb-5 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">Web Design & Dev</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Stunning, ultra-fast websites engineered for maximum user engagement and clean SEO architecture.</p>
+                </div>
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/40 transition group">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl font-bold mb-5 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">Mobile App Dev</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Native and cross-platform Android & iOS mobile applications with sleek UIs and rugged backends.</p>
+                </div>
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/40 transition group">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl font-bold mb-5 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                        <i class="fa-solid fa-terminal"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">Software Dev</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Custom, heavy-duty software platforms automated to handle your enterprise business logic perfectly.</p>
+                </div>
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/40 transition group">
+                    <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl font-bold mb-5 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">Data Analysis</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed">Transforming chaotic company records into crystalline, actionable dashboards that optimize your revenue.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About -->
+    <section id="about" class="py-20 bg-slate-900/40 border-t border-slate-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-cyan-400">About ZB Tech Hub</span>
+                    <h2 class="text-3xl font-bold text-white mt-2 mb-6">A Proudly Women-Owned Digital Tech Pioneer</h2>
+                    <p class="text-slate-400 mb-4 leading-relaxed">
+                        At ZB Tech Hub, we pride ourselves on delivering standard-setting technical execution. Operating as a premier tech consultant throughout Nigeria, we eliminate technical roadblocks for companies ranging from startups to established brands.
+                    </p>
+                    <p class="text-slate-400 leading-relaxed">
+                        We don't just write code—we design comprehensive digital pipelines, build highly interactive mobile landscapes, and clear out technical friction. 
+                    </p>
+                    <div class="mt-8 flex gap-6">
+                        <div class="border-l-2 border-cyan-500 pl-4">
+                            <span class="block text-2xl font-bold text-white">24/7</span>
+                            <span class="text-xs text-slate-400">Mon & Tue Availability</span>
+                        </div>
+                        <div class="border-l-2 border-emerald-500 pl-4">
+                            <span class="block text-2xl font-bold text-white">100%</span>
+                            <span class="text-xs text-slate-400">Data & App Security</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-br from-slate-800 to-slate-950 border border-slate-800 p-8 rounded-3xl relative">
+                    <h4 class="text-lg font-bold text-white mb-4"><i class="fa-solid fa-circle-info text-cyan-400 mr-2"></i> Business Matrix</h4>
+                    <ul id="zb-business-matrix" class="space-y-4 text-sm text-slate-300">
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Operator Structure:</strong> <span>Women-Owned</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Operational Flow:</strong> <span>By Appointment Only</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Mon & Tue Hours:</strong> <span>Open 24 Hours</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Wed – Sun Hours:</strong> <span>Open until 11:30 PM</span></li>
+                        <li class="flex justify-between"><strong>Service Geo:</strong> <span>All States within Nigeria</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="py-20 bg-slate-950 border-t border-slate-900">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-white mb-4">What Our Clients Say</h2>
+                <p class="text-slate-400">Real feedback from businesses we've helped grow.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
+                    <div class="flex text-yellow-400 text-sm mb-3">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-4">"ZB Tech Hub transformed our online presence completely. The website they built increased our leads by 300% in just two months."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold text-sm">OA</div>
+                        <div>
+                            <p class="text-white text-sm font-semibold">Oluwaseun A.</p>
+                            <p class="text-slate-500 text-xs">CEO, AgroTech Nigeria</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
+                    <div class="flex text-yellow-400 text-sm mb-3">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-4">"The mobile app they developed for our logistics company is incredibly smooth. Our dispatch efficiency doubled."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold text-sm">FK</div>
+                        <div>
+                            <p class="text-white text-sm font-semibold">Fatima K.</p>
+                            <p class="text-slate-500 text-xs">Founder, SwiftLogistics</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
+                    <div class="flex text-yellow-400 text-sm mb-3">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm leading-relaxed mb-4">"Their data analysis team turned our messy sales records into a beautiful dashboard. Now we make decisions with confidence."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-violet-500/20 flex items-center justify-center text-violet-400 font-bold text-sm">CN</div>
+                        <div>
+                            <p class="text-white text-sm font-semibold">Chidi N.</p>
+                            <p class="text-slate-500 text-xs">Director, RetailMax</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact -->
+    <section id="contact" class="py-20 bg-slate-950 border-t border-slate-900">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl font-bold text-white mb-4">Initialize Your Project Consultation</h2>
+                <p class="text-slate-400 max-w-xl mx-auto">We operate via scheduled consultations to guarantee your systems receive absolute architectural focus. Reach out directly or use the form below.</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Contact Form -->
+                <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl">
+                    <h3 class="text-lg font-bold text-white mb-4"><i class="fa-solid fa-paper-plane text-cyan-400 mr-2"></i>Send a Message</h3>
+                    <form id="zb-contact-form-inline" class="space-y-4">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Full Name *</label>
+                            <input type="text" name="name" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Email Address *</label>
+                            <input type="email" name="email" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Phone Number</label>
+                            <input type="tel" name="phone" class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Service Interest</label>
+                            <select name="service" class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition">
+                                <option value="">Select a service...</option>
+                                <option value="web">Web Design & Development</option>
+                                <option value="mobile">Mobile App Development</option>
+                                <option value="software">Custom Software</option>
+                                <option value="data">Data Analysis</option>
+                                <option value="other">Other / General</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Message *</label>
+                            <textarea name="message" rows="4" required class="zb-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm transition resize-none"></textarea>
+                        </div>
+                        <button type="submit" id="zb-contact-inline-btn" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold py-3 rounded-xl transition flex items-center justify-center gap-2">
+                            <span>Send Message</span>
+                        </button>
+                    </form>
+                </div>
+                <!-- Quick Contact -->
+                <div class="space-y-4">
+                    <a href="sms:+2349075864681?body=Hello%20ZB%20Tech%20Hub,%20I%20would%20like%20to%20schedule%20an%20appointment%20for%20a%20project." class="flex items-center gap-4 bg-slate-900 border border-slate-800 hover:border-emerald-500/40 p-5 rounded-2xl transition group">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400 text-xl group-hover:bg-emerald-500 group-hover:text-slate-950 transition-all">
+                            <i class="fa-solid fa-comment-sms"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">Send an SMS</span>
+                            <strong class="text-white text-sm">Tap to Text Us</strong>
+                        </div>
+                    </a>
+                    <a href="tel:09075864681" class="flex items-center gap-4 bg-slate-900 border border-slate-800 hover:border-cyan-500/40 p-5 rounded-2xl transition group">
+                        <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all">
+                            <i class="fa-solid fa-phone"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">Call Directly</span>
+                            <strong class="text-white text-sm">0907 586 4681</strong>
+                        </div>
+                    </a>
+                    <a href="https://www.linkedin.com/in/boluwatife-agboola-2b95b839b" target="_blank" class="flex items-center gap-4 bg-slate-900 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl transition group">
+                        <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 text-xl group-hover:bg-blue-500 group-hover:text-slate-950 transition-all">
+                            <i class="fa-brands fa-linkedin"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">Connect on LinkedIn</span>
+                            <strong class="text-white text-sm">Boluwatife Agboola</strong>
+                        </div>
+                    </a>
+                    <div class="flex items-center gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+                        <div class="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-400 text-xl">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-slate-400">Business Hours</span>
+                            <strong class="text-white text-sm">Mon-Tue: 24hrs | Wed-Sun: Till 11:30 PM</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 py-8 border-t border-slate-900 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>&copy; 2026 ZB Tech Hub. All architectural rights reserved.</p>
+            <div class="flex gap-4">
+                <a href="https://www.linkedin.com/in/boluwatife-agboola-2b95b839b" target="_blank" class="text-slate-400 hover:text-cyan-400 text-lg transition"><i class="fa-brands fa-linkedin"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- BACKEND API CLIENT - ALL JAVASCRIPT LOGIC -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <script>
+    (function() {
+        'use strict';
+
+        const API = window.location.origin;
+
+        // ── Toast ─────────────────────────────────────────────────────
+        function toast(msg, type) {
+            const el = document.getElementById('zb-toast');
+            el.textContent = msg;
+            el.className = 'zb-toast ' + (type || 'success');
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 4000);
+        }
+
+        // ── Loading State ─────────────────────────────────────────────
+        function loading(btn, on) {
+            const span = btn.querySelector('span');
+            if (on) {
+                span.dataset.txt = span.textContent;
+                span.innerHTML = '<span class="zb-spinner"></span> Sending...';
+                btn.disabled = true;
+                btn.style.opacity = '0.7';
+            } else {
+                span.textContent = span.dataset.txt || 'Submit';
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            }
+        }
+
+        // ── Counter Animation ───────────────────────────────────────
+        function countUp(el, target, dur) {
+            let s = 0, st = null;
+            const step = t => {
+                if (!st) st = t;
+                const p = Math.min((t - st) / (dur || 2000), 1);
+                el.textContent = Math.floor(p * target).toLocaleString();
+                if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+
+        // ── Load Services from API ──────────────────────────────────
+        async function loadServices() {
+            try {
+                const r = await fetch(API + '/api/services');
+                const d = await r.json();
+                if (!d.success) return;
+                const grid = document.getElementById('zb-services-grid');
+                if (!grid) return;
+                grid.innerHTML = d.services.map(s => `
+                    <div class="bg-slate-900/50 border border-slate-800 p-6 rounded-2xl hover:border-cyan-500/40 transition group cursor-pointer" onclick="ZB.openModal()">
+                        <div class="w-12 h-12 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 text-xl font-bold mb-5 group-hover:bg-cyan-500 group-hover:text-slate-950 transition-all duration-300">
+                            <i class="fa-solid ${s.icon}"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2">${s.name}</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed mb-3">${s.description}</p>
+                        <div class="flex flex-wrap gap-1.5 mb-3">
+                            ${s.features.slice(0,3).map(f => `<span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">${f}</span>`).join('')}
+                        </div>
+                        <p class="text-cyan-400 font-bold text-xs">From ${s.startingPrice}</p>
+                    </div>
+                `).join('');
+            } catch(e) { console.log('Services load failed:', e.message); }
+        }
+
+        // ── Load Business Info ──────────────────────────────────────
+        async function loadBusiness() {
+            try {
+                const r = await fetch(API + '/api/business');
+                const d = await r.json();
+                if (!d.success) return;
+                const b = d.business;
+                const el = document.getElementById('zb-business-matrix');
+                if (el) {
+                    el.innerHTML = `
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Operator Structure:</strong> <span>${b.structure}</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Operational Flow:</strong> <span>${b.booking}</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Mon & Tue Hours:</strong> <span>${b.hours.monday}</span></li>
+                        <li class="flex justify-between border-b border-slate-800 pb-2"><strong>Wed – Sun Hours:</strong> <span>${b.hours.wednesday}</span></li>
+                        <li class="flex justify-between"><strong>Service Geo:</strong> <span>${b.location}</span></li>
+                    `;
+                }
+            } catch(e) { console.log('Business load failed:', e.message); }
+        }
+
+        // ── Contact Form Handler ──────────────────────────────────────
+        async function handleContact(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            loading(btn, true);
+            const data = Object.fromEntries(new FormData(e.target));
+            try {
+                const r = await fetch(API + '/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const d = await r.json();
+                if (d.success) {
+                    toast(d.message, 'success');
+                    e.target.reset();
+                } else {
+                    toast(d.message || d.errors?.[0]?.msg || 'Failed to send', 'error');
+                }
+            } catch(err) {
+                toast('Network error. Please try again.', 'error');
+            } finally {
+                loading(btn, false);
+            }
+        }
+
+        // ── Appointment Form Handler ──────────────────────────────────
+        async function handleAppointment(e) {
+            e.preventDefault();
+            const btn = document.getElementById('zb-apt-btn');
+            loading(btn, true);
+            const data = Object.fromEntries(new FormData(e.target));
+            try {
+                const r = await fetch(API + '/api/appointment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const d = await r.json();
+                if (d.success) {
+                    toast(`Booked! Ref: ${d.appointment.id}`, 'success');
+                    e.target.reset();
+                    ZB.closeModal();
+                } else {
+                    toast(d.message || 'Booking failed', 'error');
+                }
+            } catch(err) {
+                toast('Network error. Please try again.', 'error');
+            } finally {
+                loading(btn, false);
+            }
+        }
+
+        // ── Analytics Tracking ────────────────────────────────────────
+        let pageStart = Date.now();
+        async function track() {
+            try {
+                await fetch(API + '/api/analytics/pageview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        page: location.pathname + location.hash,
+                        referrer: document.referrer,
+                        duration: Math.round((Date.now() - pageStart) / 1000)
+                    })
+                });
+            } catch(e) {}
+        }
+        window.addEventListener('beforeunload', track);
+
+        // ── Global API ────────────────────────────────────────────────
+        window.ZB = {
+            openModal: () => { document.getElementById('zb-apt-modal').classList.add('active'); document.body.style.overflow = 'hidden'; },
+            closeModal: () => { document.getElementById('zb-apt-modal').classList.remove('active'); document.body.style.overflow = ''; },
+            openContactModal: () => { document.getElementById('zb-contact-modal').classList.add('active'); document.body.style.overflow = 'hidden'; },
+            closeContactModal: () => { document.getElementById('zb-contact-modal').classList.remove('active'); document.body.style.overflow = ''; },
+            toggleMobile: () => { document.getElementById('zb-mobile-menu').classList.toggle('open'); }
+        };
+
+        // Close modals on overlay click
+        document.getElementById('zb-apt-modal').addEventListener('click', e => { if (e.target === e.currentTarget) ZB.closeModal(); });
+        document.getElementById('zb-contact-modal').addEventListener('click', e => { if (e.target === e.currentTarget) ZB.closeContactModal(); });
+
+        // Wire up forms
+        document.getElementById('zb-contact-form-inline')?.addEventListener('submit', handleContact);
+        document.getElementById('zb-contact-form')?.addEventListener('submit', handleContact);
+        document.getElementById('zb-apt-form')?.addEventListener('submit', handleAppointment);
+
+        // Set min date for appointments
+        const dateIn = document.querySelector('input[name="date"]');
+        if (dateIn) {
+            const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+            dateIn.min = tmr.toISOString().split('T')[0];
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            loadServices();
+            loadBusiness();
+            setTimeout(() => {
+                const p = document.getElementById('zb-stat-projects');
+                const c = document.getElementById('zb-stat-clients');
+                if (p) countUp(p, 47);
+                if (c) countUp(c, 32);
+            }, 500);
+        });
+    })();
+    </script>
+
+</body>
+</html>
